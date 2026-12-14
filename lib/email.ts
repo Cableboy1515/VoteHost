@@ -78,7 +78,8 @@ export async function isEmailConfigured(): Promise<boolean> {
   const map: Record<string, string> = {}
   for (const row of rows) map[row.key] = row.value
   if ((map.email_provider ?? "resend") === "smtp") {
-    return !!(map.smtp_host && map.smtp_user && map.smtp_pass)
+    // Credentials are optional (e.g. a local relay or Mailpit), but if one is set both must be.
+    return !!(map.smtp_host && map.smtp_port) && !!map.smtp_user === !!map.smtp_pass
   }
   return !!(map.resend_api_key || process.env.RESEND_API_KEY)
 }
@@ -529,7 +530,7 @@ function makeSmtpTransport(config: { host: string; port: number; secure: boolean
     host: config.host,
     port: config.port,
     secure: config.secure,
-    auth: { user: config.user, pass: config.pass },
+    auth: config.user ? { user: config.user, pass: config.pass } : undefined,
     connectionTimeout: 15_000,
     greetingTimeout: 15_000,
     socketTimeout: 30_000,
