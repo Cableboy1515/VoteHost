@@ -22,13 +22,14 @@ function formatTimeLeft(endsAt: Date): string {
   return "< 1h left"
 }
 
+// Value only: the tile's caption line underneath supplies "ago".
 function formatTimeAgo(endedAt: Date): string {
   const ms = Date.now() - endedAt.getTime()
   const h = Math.floor(ms / 3_600_000)
   const d = Math.floor(h / 24)
-  if (d >= 1) return `${d}d ago`
-  if (h >= 1) return `${h}h ago`
-  return "< 1h ago"
+  if (d >= 1) return `${d}d`
+  if (h >= 1) return `${h}h`
+  return "< 1h"
 }
 
 type ElectionCard = {
