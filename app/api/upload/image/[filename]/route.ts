@@ -1,12 +1,18 @@
 import { NextResponse } from "next/server"
 import { requireRole } from "@/lib/auth"
+import { csrfCheck } from "@/lib/csrf"
 import { unlink } from "node:fs/promises"
 import { join } from "node:path"
 
 const UPLOADS_DIR = join(process.cwd(), "public", "uploads")
 
-// Called by deleteImage() — also works as a one-click browser link for admins
-export async function GET(_req: Request, { params }: { params: Promise<{ filename: string }> }) {
+// Called by deleteImage(). Deletion is DELETE-only: a GET here used to delete
+// the file, so a link or redirect could delete images with a signed-in admin's
+// cookies. Other methods get Next's default 405.
+export async function DELETE(req: Request, { params }: { params: Promise<{ filename: string }> }) {
+  const csrf = csrfCheck(req)
+  if (csrf) return csrf
+
   const session = await requireRole("ORGANIZER")
   if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
 
