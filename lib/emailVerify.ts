@@ -261,11 +261,12 @@ export async function verifySmtp(
   const { host, port, user, pass, secure } = cfg
   const timeoutMs = opts.timeoutMs ?? 10_000
 
-  if (!host || !user || !pass) {
+  // Credentials are optional (unauthenticated relay), but a username needs a password and vice versa.
+  if (!host || !user !== !pass) {
     return {
       ok: false,
       code: "missing_fields",
-      message: "SMTP host, username, and password are all required.",
+      message: "SMTP host is required, and username and password must be given together.",
     }
   }
 
@@ -273,7 +274,7 @@ export async function verifySmtp(
     host,
     port,
     secure,
-    auth: { user, pass },
+    auth: user ? { user, pass } : undefined,
     connectionTimeout: timeoutMs,
     greetingTimeout: timeoutMs,
     socketTimeout: timeoutMs,

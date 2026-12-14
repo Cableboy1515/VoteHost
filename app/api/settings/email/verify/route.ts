@@ -54,8 +54,8 @@ export async function POST(req: Request) {
   let fingerprint: string
 
   if (provider === "smtp") {
-    const smtpPass = await resolveSecret("smtp_pass", body.smtp_pass)
-    if (!smtpPass) {
+    const smtpPass = (await resolveSecret("smtp_pass", body.smtp_pass)) ?? ""
+    if (body.smtp_user && !smtpPass) {
       return NextResponse.json(
         { ok: false, code: "missing_fields", message: "SMTP password is required." },
         { status: 400 },
