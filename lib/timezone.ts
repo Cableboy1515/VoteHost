@@ -6,7 +6,12 @@ export const SETTING_KEY = "display_time_zone"
 // The DISPLAY_TIME_ZONE env var acts as a first-boot override if set.
 const FALLBACK_TZ = "UTC"
 
-let cachedTz: string | null = null
+// Kept on globalThis: Next.js bundles each route separately, so a module-level
+// variable would give every route its own copy, and invalidateTimezoneCache() in
+// the settings route would clear only that route's. The TTL bounds staleness when
+// several app processes run, since invalidation only reaches the current one.
+const CACHE_TTL_MS = 60_000
+const store = globalThis as unknown as { __vhDisplayTimeZone?: { value: string; at: number } }
 
 export function isValidTimeZone(tz: string): boolean {
   try {
@@ -18,28 +23,22 @@ export function isValidTimeZone(tz: string): boolean {
 }
 
 // Server-only. Lookup order: in-memory cache → DB → env → fallback.
-// Single-instance cache — multi-instance deployments would need pub/sub invalidation.
 export async function getDisplayTimeZone(): Promise<string> {
-  if (cachedTz) return cachedTz
+  const hit = store.__vhDisplayTimeZone
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value
 
   const row = await db.setting.findUnique({ where: { key: SETTING_KEY } })
-  if (row?.value && isValidTimeZone(row.value)) {
-    cachedTz = row.value
-    return cachedTz
-  }
-
   const envTz = process.env.DISPLAY_TIME_ZONE
-  if (envTz && isValidTimeZone(envTz)) {
-    cachedTz = envTz
-    return cachedTz
-  }
-
-  cachedTz = FALLBACK_TZ
-  return cachedTz
+  const value =
+    row?.value && isValidTimeZone(row.value) ? row.value
+    : envTz && isValidTimeZone(envTz) ? envTz
+    : FALLBACK_TZ
+  store.__vhDisplayTimeZone = { value, at: Date.now() }
+  return value
 }
 
 export function invalidateTimezoneCache(): void {
-  cachedTz = null
+  delete store.__vhDisplayTimeZone
 }
 
 const DEFAULT_DATE_TIME_OPTS: Intl.DateTimeFormatOptions = {
