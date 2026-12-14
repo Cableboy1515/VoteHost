@@ -81,7 +81,9 @@ export async function POST(req: Request) {
   if (uploadsExist) {
     const files = await fs.readdir(uploadsDir).catch(() => [] as string[])
     for (const filename of files) {
-      if (dataJson.includes(`/uploads/${filename}`)) {
+      // Uploads are referenced as /api/files/<name> (served by app/api/files/[filename]);
+      // older rows may still use the legacy /uploads/<name> path.
+      if (dataJson.includes(`/api/files/${filename}`) || dataJson.includes(`/uploads/${filename}`)) {
         try {
           const buf = await fs.readFile(path.join(uploadsDir, filename))
           uploadFiles.push({ name: filename, buf })
