@@ -20,9 +20,14 @@ export async function uploadImage(blob: Blob, filename: string): Promise<UploadR
   return { url: json.url, deleteUrl: json.deleteUrl ?? "" }
 }
 
-// deleteUrl is a GET endpoint (/api/upload/image/[filename]) that deletes the file.
-// Called automatically on image replace or election/option delete.
+// deleteUrl is /api/upload/image/[filename], stored with the image. That route
+// deletes only on DELETE. Called automatically on image replace or removal.
+// URLs on other hosts (legacy external uploads) are left alone: they can't be
+// deleted from here.
+const LOCAL_DELETE_URL = /^(?:https?:\/\/[^/]+)?(\/api\/upload\/image\/[^/?#]+)$/
+
 export async function deleteImage(deleteUrl: string): Promise<void> {
-  if (!deleteUrl) return
-  await fetch(deleteUrl, { method: "GET" }).catch(() => undefined)
+  const path = deleteUrl.match(LOCAL_DELETE_URL)?.[1]
+  if (!path) return
+  await fetch(path, { method: "DELETE" }).catch(() => undefined)
 }
