@@ -281,7 +281,8 @@ export default function ElectionForm({
             .join(" · ")
         )
       } else {
-        setError("Failed to save election")
+        // Non-validation errors (409/423 from the route) carry a readable message.
+        setError(typeof body?.error === "string" ? body.error : "Failed to save election")
       }
       return false
     }
@@ -304,7 +305,11 @@ export default function ElectionForm({
       status === "DRAFT" &&
       autoActivate &&
       effectiveStartsAtMoment != null &&
-      !isStartsAtFuture
+      !isStartsAtFuture &&
+      // Same preconditions as the Active pill: without a race and a voter the
+      // activation would be refused, so save as Draft instead of offering it.
+      questionCount > 0 &&
+      voterCount > 0
     ) {
       setPastStartConfirmOpen(true)
       return
